@@ -775,6 +775,153 @@ function deleteBookmark(db, id) {
   db.run('DELETE FROM bookmarks WHERE id = ?', id);
 }
 
+/* --------------------------- chapter summaries --------------------------- */
+
+function mapChapterSummary(row) {
+  if (!row) return null;
+  let content = {};
+  try { content = JSON.parse(row.content_json || '{}'); } catch { content = {}; }
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    lessonId: row.lesson_id,
+    startSeconds: row.start_seconds,
+    endSeconds: row.end_seconds,
+    content,
+    source: row.source,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function listChapterSummaries(db, { courseId, lessonId } = {}) {
+  const clauses = [];
+  const params = [];
+  if (courseId) { clauses.push('course_id = ?'); params.push(courseId); }
+  if (lessonId) { clauses.push('lesson_id = ?'); params.push(lessonId); }
+  const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
+  return db.all(`SELECT * FROM chapter_summaries ${where} ORDER BY created_at DESC`, ...params).map(mapChapterSummary);
+}
+
+function getChapterSummary(db, id) {
+  return mapChapterSummary(db.get('SELECT * FROM chapter_summaries WHERE id = ?', id));
+}
+
+function assertChapterOwner(db, courseId, lessonId, startSeconds, endSeconds) {
+  const lesson = db.get('SELECT * FROM lessons WHERE id = ?', lessonId);
+  if (!lesson) throw new Error('Lesson not found.');
+  if (lesson.course_id !== courseId) throw new Error('Lesson does not belong to this course.');
+  if (Number(startSeconds) < lesson.start_seconds || Number(endSeconds) > lesson.end_seconds) {
+    throw new Error('Chapter range exceeds the lesson bounds.');
+  }
+  if (Number(startSeconds) >= Number(endSeconds)) throw new Error('Invalid chapter range.');
+  return lesson;
+}
+
+function createChapterSummary(db, input) {
+  assertChapterOwner(db, input.courseId, input.lessonId, input.startSeconds ?? 0, input.endSeconds ?? 0);
+  const id = uid('csm');
+  const nowTs = now();
+  db.run(
+    `INSERT INTO chapter_summaries (id, course_id, lesson_id, start_seconds, end_seconds, content_json, source, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    input.courseId,
+    input.lessonId,
+    input.startSeconds ?? 0,
+    input.endSeconds ?? 0,
+    JSON.stringify(input.content || {}),
+    input.source || 'ai',
+    nowTs,
+    nowTs,
+  );
+  return getChapterSummary(db, id);
+}
+
+function updateChapterSummary(db, id, patch) {
+  const existing = getChapterSummary(db, id);
+  if (!existing) return null;
+  const content = patch.content !== undefined ? patch.content : existing.content;
+  const nowTs = now();
+  db.run(
+    `UPDATE chapter_summaries SET content_json = ?, start_seconds = ?, end_seconds = ?, updated_at = ? WHERE id = ?`,
+    JSON.stringify(content || {}),
+    patch.startSeconds !== undefined ? patch.startSeconds : existing.startSeconds,
+    patch.endSeconds !== undefined ? patch.endSeconds : existing.endSeconds,
+    nowTs,
+    id,
+  );
+  return getChapterSummary(db, id);
+}
+
+function deleteChapterSummary(db, id) {
+  db.run('DELETE FROM chapter_summaries WHERE id = ?', id);
+}
+
+function deleteChapterSummariesForLesson(db, lessonId) {
+  db.run('DELETE FROM chapter_summaries WHERE lesson_id = ?', lessonId);
+}
+
+/* --------------------------- chapter flashcards --------------------------- */
+
+function mapChapterFlashcard(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    lessonId: row.lesson_id,
+    startSeconds: row.start_seconds,
+    endSeconds: row.end_seconds,
+    question: row.question,
+    answer: row.answer,
+    conceptTag: row.concept_tag,
+    timestampSeconds: row.timestamp_seconds,
+    source: row.source,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function listChapterFlashcards(db, { courseId, lessonId } = {}) {
+  const clauses = [];
+  const params = [];
+  if (courseId) { clauses.push('course_id = ?'); params.push(courseId); }
+  if (lessonId) { clauses.push('lesson_id = ?'); params.push(lessonId); }
+  const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
+  return db.all(`SELECT * FROM chapter_flashcards ${where} ORDER BY created_at ASC`, ...params).map(mapChapterFlashcard);
+}
+
+function createChapterFlashcard(db, input) {
+  assertChapterOwner(db, input.courseId, input.lessonId, input.startSeconds ?? 0, input.endSeconds ?? 0);
+  const id = uid('cfc');
+  const nowTs = now();
+  db.run(
+    `INSERT INTO chapter_flashcards (id, course_id, lesson_id, start_seconds, end_seconds, question, answer, concept_tag, timestamp_seconds, source, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    input.courseId,
+    input.lessonId,
+    input.startSeconds ?? 0,
+    input.endSeconds ?? 0,
+    String(input.question || '').trim(),
+    String(input.answer || '').trim(),
+    String(input.conceptTag || '').trim(),
+    input.timestampSeconds ?? 0,
+    input.source || 'ai',
+    nowTs,
+    nowTs,
+  );
+  return mapChapterFlashcard(db.get('SELECT * FROM chapter_flashcards WHERE id = ?', id));
+}
+
+function deleteChapterFlashcard(db, id) {
+  db.run('DELETE FROM chapter_flashcards WHERE id = ?', id);
+}
+
+function deleteChapterFlashcardsForLesson(db, lessonId) {
+  db.run('DELETE FROM chapter_flashcards WHERE lesson_id = ?', lessonId);
+}
+
 /* -------------------------------- quizzes -------------------------------- */
 
 function mapQuestion(row, includeCorrect = true) {
@@ -1176,6 +1323,16 @@ module.exports = {
   createBookmark,
   updateBookmark,
   deleteBookmark,
+  listChapterSummaries,
+  getChapterSummary,
+  createChapterSummary,
+  updateChapterSummary,
+  deleteChapterSummary,
+  deleteChapterSummariesForLesson,
+  listChapterFlashcards,
+  createChapterFlashcard,
+  deleteChapterFlashcard,
+  deleteChapterFlashcardsForLesson,
   createQuiz,
   getQuiz,
   getLessonQuiz,

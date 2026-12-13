@@ -717,6 +717,82 @@ function placementPrompt({ courseTitle, concepts, transcriptSamples }) {
   };
 }
 
+function validateChapterSummary(obj) {
+  const errors = [];
+  const text = String(obj?.summaryMd || '').trim();
+  if (text.length < 20) errors.push('summaryMd is too short.');
+  const concepts = Array.isArray(obj?.concepts) ? obj.concepts.map(String) : [];
+  const keyFacts = Array.isArray(obj?.keyFacts) ? obj.keyFacts.map(String) : [];
+  const definitions = Array.isArray(obj?.definitions) ? obj.definitions.map((d) => ({ term: String(d?.term || '').trim(), definition: String(d?.definition || '').trim() })) : [];
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, value: { summaryMd: text, concepts, keyFacts, definitions } };
+}
+
+function validateChapterFlashcards(obj) {
+  const errors = [];
+  const list = Array.isArray(obj?.cards) ? obj.cards : [];
+  if (!list.length) return { ok: false, errors: ['cards must be a non-empty array.'] };
+  const cards = [];
+  for (const [i, c] of list.entries()) {
+    const path = `cards[${i}]`;
+    const q = String(c?.question || '').trim();
+    const a = String(c?.answer || '').trim();
+    if (q.length < 6) errors.push(`${path}.question is too short.`);
+    if (a.length < 2) errors.push(`${path}.answer is required.`);
+    let ts = Number(c?.timestampSeconds);
+    if (!Number.isFinite(ts)) { errors.push(`${path}.timestampSeconds is required.`); ts = 0; }
+    cards.push({
+      question: q,
+      answer: a,
+      conceptTag: String(c?.conceptTag || '').trim(),
+      timestampSeconds: Math.round(ts),
+    });
+  }
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, value: { cards } };
+}
+
+function summaryPrompt({ title, start, end, transcript }) {
+  return {
+    system: [
+      'You write a concise academic summary for ONE chapter of a course, using ONLY the supplied transcript slice.',
+      'Include major concepts, definitions, chronology, important personalities, causes and effects, examples, and key facts that are actually taught.',
+      'Exclude announcements, promotions, unrelated personal conversation, and material merely previewed or promised for later.',
+      'Distinguish material actually taught from material briefly mentioned.',
+      'Preserve source timestamps where available.',
+      JSON_RULES,
+      'Schema: {"summaryMd":string,"concepts":[string],"keyFacts":[string],"definitions":[{"term":string,"definition":string}]}.',
+    ].join(' '),
+    user: [
+      `Lesson: ${title}`,
+      `Time range: ${start}-${end} seconds. All timestamps must lie inside this range.`,
+      '',
+      'Transcript slice:',
+      transcript || '(none provided)',
+    ].join('\n'),
+  };
+}
+
+function flashcardsPrompt({ title, start, end, transcript }) {
+  return {
+    system: [
+      'You write study flashcards for ONE chapter, using ONLY the supplied transcript slice.',
+      'Each card has a question and a concise answer. Prioritise academic concepts, definitions, chronology, comparisons, causes and effects, important facts.',
+      'Exclude incidental administrative information and promotional content.',
+      'timestampSeconds must lie inside the chapter range.',
+      JSON_RULES,
+      'Schema: {"cards":[{"question":string,"answer":string,"conceptTag":string,"timestampSeconds":number}]}.',
+    ].join(' '),
+    user: [
+      `Lesson: ${title}`,
+      `Time range: ${start}-${end} seconds.`,
+      '',
+      'Transcript slice:',
+      transcript || '(none provided)',
+    ].join('\n'),
+  };
+}
+
 function revisePrompt({ courseTitle, notes, question }) {
   return {
     system: [
@@ -755,4 +831,8 @@ module.exports = {
   quizPrompt,
   placementPrompt,
   revisePrompt,
+  summaryPrompt,
+  flashcardsPrompt,
+  validateChapterSummary,
+  validateChapterFlashcards,
 };

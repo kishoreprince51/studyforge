@@ -190,9 +190,41 @@ export interface Quiz {
   questions: Question[];
 }
 
+export interface ChapterSummary {
+  id: string;
+  courseId: string;
+  lessonId: string;
+  startSeconds: number;
+  endSeconds: number;
+  content: {
+    summaryMd?: string;
+    concepts?: string[];
+    keyFacts?: string[];
+    definitions?: { term: string; definition: string }[];
+  };
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChapterFlashcard {
+  id: string;
+  courseId: string;
+  lessonId: string;
+  startSeconds: number;
+  endSeconds: number;
+  question: string;
+  answer: string;
+  conceptTag: string;
+  timestampSeconds: number;
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Live generation progress from the main process (no invented percentages). */
 export type GenerationProgress = {
-  kind: 'notes' | 'quiz';
+  kind: 'notes' | 'quiz' | 'summary' | 'flashcard';
   lessonId: string;
   state: 'preparing' | 'processing' | 'generating' | 'validating' | 'saving' | 'complete' | 'failed' | 'cancelled';
   message: string;
@@ -417,6 +449,16 @@ export interface Api {
     generate(lessonId: string): Promise<Result<Quiz>>;
     submit(quizId: string, answers: Record<string, unknown>): Promise<Result<QuizResult>>;
     history(quizId: string): Promise<Result<{ id: string; score: number; max: number; startedAt: string; completedAt: string }[]>>;
+  };
+  summaries: {
+    list(lessonId: string): Promise<Result<ChapterSummary[]>>;
+    generate(lessonId: string): Promise<Result<ChapterSummary>>;
+    remove(id: string): Promise<Result<true>>;
+  };
+  flashcards: {
+    list(lessonId: string): Promise<Result<ChapterFlashcard[]>>;
+    generate(lessonId: string): Promise<Result<ChapterFlashcard[]>>;
+    remove(id: string): Promise<Result<true>>;
   };
   placement: {
     get(courseId: string): Promise<Result<{ test: PlacementTest | null; result: PlacementResult | null }>>;

@@ -445,6 +445,119 @@ function registerIpc({ ipcMain, db, paths, app, dialog, shell, getWindow, emit, 
     }
   });
 
+  handle('summaries:list', ({ lessonId }) => repo.listChapterSummaries(db, { lessonId }));
+  handle('summaries:delete', ({ id }) => { repo.deleteChapterSummary(db, id); });
+  handle('summaries:generate', async ({ lessonId }) => {
+    const lesson = repo.getLesson(db, lessonId);
+    if (!lesson) throw Object.assign(new Error('Lesson not found.'), { code: 'DB_ERROR' });
+    const key = keyFor('summary', lessonId);
+    if (running.has(key)) throw Object.assign(new Error('A summary is already being generated for this lesson.'), { code: 'BUSY' });
+    const controller = new AbortController();
+    running.set(key, controller);
+    const startedAt = Date.now();
+    const progress = (state, message) =>
+      emit('generation:progress', { kind: 'summary', lessonId, state, message, elapsedMs: Date.now() - startedAt });
+    try {
+      progress('preparing', 'Preparing the transcript slice');
+      const transcriptText = lesson.transcript
+        ? sliceCues(lesson.transcript.cues, lesson.startSeconds, lesson.endSeconds)
+        : lesson.notesMd;
+      if (!String(transcriptText || '').trim()) {
+        throw Object.assign(new Error('This lesson has no transcript text to summarise.'), { code: 'TRANSCRIPT_MISSING' });
+      }
+      const cfg = ai.getConfig(db);
+      progress('generating', `Asking ${cfg.model || 'the model'} for a chapter summary`);
+      const result = await ai.completeJson(db, {
+        ...ai.summaryPrompt({ title: lesson.title, start: lesson.startSeconds, end: lesson.endSeconds, transcript: transcriptText }),
+        validate: (obj) => ai.validateChapterSummary(obj),
+        temperature: 0.3,
+        timeoutMs: cfg.timeoutMs,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { code: 'CANCELLED' });
+      progress('saving', 'Saving the summary');
+      // Replace any existing summary for this lesson's chapter.
+      for (const s of repo.listChapterSummaries(db, { lessonId })) repo.deleteChapterSummary(db, s.id);
+      const created = repo.createChapterSummary(db, {
+        courseId: lesson.courseId,
+        lessonId,
+        startSeconds: lesson.startSeconds,
+        endSeconds: lesson.endSeconds,
+        content: result.value,
+        source: 'ai',
+      });
+      progress('complete', 'Summary ready');
+      return created;
+    } catch (error) {
+      progress(error.code === 'CANCELLED' ? 'cancelled' : 'failed', error.message);
+      throw error;
+    } finally {
+      running.delete(key);
+    }
+  });
+
+  handle('flashcards:list', ({ lessonId }) => repo.listChapterFlashcards(db, { lessonId }));
+  handle('flashcards:delete', ({ id }) => { repo.deleteChapterFlashcard(db, id); });
+  handle('flashcards:generate', async ({ lessonId }) => {
+    const lesson = repo.getLesson(db, lessonId);
+    if (!lesson) throw Object.assign(new Error('Lesson not found.'), { code: 'DB_ERROR' });
+    const key = keyFor('flashcard', lessonId);
+    if (running.has(key)) throw Object.assign(new Error('Flashcards are already being generated for this lesson.'), { code: 'BUSY' });
+    const controller = new AbortController();
+    running.set(key, controller);
+    const startedAt = Date.now();
+    const progress = (state, message) =>
+      emit('generation:progress', { kind: 'flashcard', lessonId, state, message, elapsedMs: Date.now() - startedAt });
+    try {
+      progress('preparing', 'Preparing the transcript slice');
+      const transcriptText = lesson.transcript
+        ? sliceCues(lesson.transcript.cues, lesson.startSeconds, lesson.endSeconds)
+        : lesson.notesMd;
+      if (!String(transcriptText || '').trim()) {
+        throw Object.assign(new Error('This lesson has no transcript text to write flashcards from.'), { code: 'TRANSCRIPT_MISSING' });
+      }
+      const cfg = ai.getConfig(db);
+      progress('generating', `Asking ${cfg.model || 'the model'} for flashcards`);
+      const result = await ai.completeJson(db, {
+        ...ai.flashcardsPrompt({ title: lesson.title, start: lesson.startSeconds, end: lesson.endSeconds, transcript: transcriptText }),
+        validate: (obj) => ai.validateChapterFlashcards(obj),
+        temperature: 0.4,
+        timeoutMs: cfg.timeoutMs,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) throw Object.assign(new Error('Generation cancelled.'), { code: 'CANCELLED' });
+      progress('validating', `Checked ${result.value.cards.length} cards`);
+      progress('saving', 'Saving flashcards');
+      repo.deleteChapterFlashcardsForLesson(db, lessonId);
+      const created = [];
+      for (const c of result.value.cards) {
+        const ts = Number.isFinite(c.timestampSeconds) ? c.timestampSeconds : lesson.startSeconds;
+        if (ts < lesson.startSeconds || ts >= lesson.endSeconds) continue;
+        created.push(repo.createChapterFlashcard(db, {
+          courseId: lesson.courseId,
+          lessonId,
+          startSeconds: lesson.startSeconds,
+          endSeconds: lesson.endSeconds,
+          question: c.question,
+          answer: c.answer,
+          conceptTag: c.conceptTag,
+          timestampSeconds: ts,
+          source: 'ai',
+        }));
+      }
+      if (!created.length) {
+        throw Object.assign(new Error('The model returned no usable flashcards.'), { code: 'AI_INVALID_JSON' });
+      }
+      progress('complete', 'Flashcards ready');
+      return created;
+    } catch (error) {
+      progress(error.code === 'CANCELLED' ? 'cancelled' : 'failed', error.message);
+      throw error;
+    } finally {
+      running.delete(key);
+    }
+  });
+
   handle('quizzes:submit', ({ quizId, answers }) => {
     const quiz = repo.getQuizWithAnswers(db, quizId);
     if (!quiz) throw Object.assign(new Error('Quiz not found.'), { code: 'DB_ERROR' });

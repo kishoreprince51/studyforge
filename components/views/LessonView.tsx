@@ -33,6 +33,8 @@ export default function LessonView({ lessonId, initialSeconds = 0, openQuiz = fa
   const [offline, setOffline] = useState(false);
   const [progress, setProgress] = useState<GenerationProgress | null>(null);
   const [progressSince, setProgressSince] = useState(0);
+  const [summaries, setSummaries] = useState<any[]>([]);
+  const [flashcards, setFlashcards] = useState<any[]>([]);
   const [nowTick, setNowTick] = useState(0);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // Commands must be addressed to the frame the browser actually delivers to:
@@ -61,6 +63,10 @@ export default function LessonView({ lessonId, initialSeconds = 0, openQuiz = fa
     setTab(openQuiz ? 'video' : 'video');
     autoWatched.current = false;
     setPlayerError(null);
+    setSummaries([]);
+    setFlashcards([]);
+    void api.summaries.list(lessonId).then((r) => { if (r.ok) setSummaries(r.data as any[]); });
+    void api.flashcards.list(lessonId).then((r) => { if (r.ok) setFlashcards(r.data as any[]); });
   }, [lessonId, openQuiz]);
 
   useEffect(() => {
@@ -427,6 +433,36 @@ export default function LessonView({ lessonId, initialSeconds = 0, openQuiz = fa
     }
   };
 
+  const generateSummary = async () => {
+    setBusy('summary');
+    try {
+      const result = await api.summaries.generate(lesson.id);
+      if (!result.ok) throw new Error(result.error.message);
+      const r = await api.summaries.list(lesson.id);
+      if (r.ok) setSummaries(r.data as any[]);
+      push('Chapter summary generated.', 'success');
+    } catch (err) {
+      push(errorMessage(err), 'error');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const generateFlashcards = async () => {
+    setBusy('flashcards');
+    try {
+      const result = await api.flashcards.generate(lesson.id);
+      if (!result.ok) throw new Error(result.error.message);
+      const r = await api.flashcards.list(lesson.id);
+      if (r.ok) setFlashcards(r.data as any[]);
+      push('Chapter flashcards generated.', 'success');
+    } catch (err) {
+      push(errorMessage(err), 'error');
+    } finally {
+      setBusy('');
+    }
+  };
+
   const cancelGeneration = async (kind: 'notes' | 'quiz') => {
     const result = await api.generation.cancel(kind, lesson.id);
     if (!result.ok || !result.data.cancelled) push('Nothing is running right now.', 'info');
@@ -670,6 +706,55 @@ export default function LessonView({ lessonId, initialSeconds = 0, openQuiz = fa
               onCancel={() => void cancelGeneration('notes')}
               onRetry={generateNotes}
             />
+          </Card>
+
+          <Card className="p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Chapter summary</h2>
+              <span className="text-[0.7rem] text-muted">{clock(lesson.startSeconds)}–{clock(lesson.endSeconds)} only</span>
+            </div>
+            {summaries.length ? (
+              <div className="space-y-2">
+                {summaries.map((s) => (
+                  <div key={s.id} className="rounded-xl border border-line p-3">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{s.content?.summaryMd}</p>
+                    {Array.isArray(s.content?.keyFacts) && s.content.keyFacts.length ? (
+                      <ul className="mt-2 list-disc pl-5 text-xs text-muted">
+                        {s.content.keyFacts.map((f: string, i: number) => <li key={i}>{f}</li>)}
+                      </ul>
+                    ) : null}
+                    <Button className="mt-2" size="sm" variant="ghost" icon="trash" onClick={async () => { await api.summaries.remove(s.id); const r = await api.summaries.list(lesson.id); if (r.ok) setSummaries(r.data as any[]); }}>Delete</Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted">No summary yet for this chapter.</p>
+            )}
+            <Button className="mt-3" size="sm" variant="secondary" icon="sparkles" onClick={generateSummary} loading={busy === 'summary'}>Generate summary</Button>
+          </Card>
+
+          <Card className="p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Chapter flashcards</h2>
+              <span className="text-[0.7rem] text-muted">{flashcards.length} cards</span>
+            </div>
+            {flashcards.length ? (
+              <ul className="space-y-2">
+                {flashcards.map((c) => (
+                  <li key={c.id} className="rounded-xl border border-line p-3">
+                    <p className="text-sm font-medium">{c.question}</p>
+                    <p className="mt-1 text-xs text-muted">{c.answer}</p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="font-mono text-[0.65rem] text-muted">{clock(c.timestampSeconds)}</span>
+                      <Button size="sm" variant="ghost" icon="trash" onClick={async () => { await api.flashcards.remove(c.id); const r = await api.flashcards.list(lesson.id); if (r.ok) setFlashcards(r.data as any[]); }}>Delete</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted">No flashcards yet for this chapter.</p>
+            )}
+            <Button className="mt-3" size="sm" variant="secondary" icon="sparkles" onClick={generateFlashcards} loading={busy === 'flashcards'}>Generate flashcards</Button>
           </Card>
         </div>
 

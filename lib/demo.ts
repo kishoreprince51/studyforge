@@ -578,6 +578,16 @@ export const demoApi: Api = {
     },
     history: async () => ok(clone(attempts)),
   },
+  summaries: {
+    list: async () => ok([]),
+    generate: async () => fail('Summary generation needs an AI provider, which preview mode does not have.'),
+    remove: async () => ok(true),
+  },
+  flashcards: {
+    list: async () => ok([]),
+    generate: async () => fail('Flashcard generation needs an AI provider, which preview mode does not have.'),
+    remove: async () => ok(true),
+  },
   placement: {
     get: async () => ok({ test: null, result: null }),
     create: async () => fail('Placement tests are generated in the desktop app.'),

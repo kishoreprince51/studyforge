@@ -441,6 +441,45 @@ ALTER TABLE courses ADD COLUMN title_manual INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE bookmarks ADD COLUMN note TEXT NOT NULL DEFAULT '';
 `,
   },
+  {
+    version: 8,
+    name: 'chapter-summaries-and-flashcards',
+    // Chapter-scoped artifacts: a concise academic summary and a set of
+    // question/answer flashcards, both owned by a single lesson's chapter
+    // interval. Cascade on lesson/course deletion.
+    sql: `
+CREATE TABLE chapter_summaries (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  start_seconds INTEGER NOT NULL DEFAULT 0,
+  end_seconds INTEGER NOT NULL DEFAULT 0,
+  content_json TEXT NOT NULL DEFAULT '{}',
+  source TEXT NOT NULL DEFAULT 'ai',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_chapter_summaries_lesson ON chapter_summaries(lesson_id);
+CREATE INDEX idx_chapter_summaries_course ON chapter_summaries(course_id);
+
+CREATE TABLE chapter_flashcards (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  start_seconds INTEGER NOT NULL DEFAULT 0,
+  end_seconds INTEGER NOT NULL DEFAULT 0,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  concept_tag TEXT NOT NULL DEFAULT '',
+  timestamp_seconds INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'ai',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_chapter_flashcards_lesson ON chapter_flashcards(lesson_id);
+CREATE INDEX idx_chapter_flashcards_course ON chapter_flashcards(course_id);
+`,
+  },
 ];
 
 class Database {

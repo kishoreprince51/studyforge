@@ -82,6 +82,16 @@ contextBridge.exposeInMainWorld('api', {
     update: (id, patch) => invoke('bookmarks:update', { id, patch }),
     remove: (id) => invoke('bookmarks:delete', { id }),
   },
+  summaries: {
+    list: (lessonId) => invoke('summaries:list', { lessonId }),
+    generate: (lessonId) => invoke('summaries:generate', { lessonId }),
+    remove: (id) => invoke('summaries:delete', { id }),
+  },
+  flashcards: {
+    list: (lessonId) => invoke('flashcards:list', { lessonId }),
+    generate: (lessonId) => invoke('flashcards:generate', { lessonId }),
+    remove: (id) => invoke('flashcards:delete', { id }),
+  },
   quizzes: {
     forLesson: (lessonId) => invoke('quizzes:forLesson', { lessonId }),
     generate: (lessonId) => invoke('quizzes:generate', { lessonId }),

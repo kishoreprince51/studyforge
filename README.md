@@ -133,4 +133,6 @@ See the architecture overview above. Source of truth for IPC contracts is `share
 
 ## License
 
-No license file is currently included. The repository owner must choose and add a license before public distribution.
+This project is licensed under the MIT License. See `LICENSE`.
+
+Third-party dependencies retain their own licenses.
