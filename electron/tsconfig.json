@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["../shared/**/*.ts"],
+  "exclude": ["../renderer", "../node_modules", "../out", "../release", "../components", "../app"]
+}

@@ -1,0 +1,75 @@
+{
+  "name": "studyforge",
+  "productName": "Studyforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first Windows study app: turn YouTube videos and playlists into structured courses with lessons, notes, quizzes, a placement test and a daily plan. No accounts, no payments, no telemetry.",
+  "author": "Independent build",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:web": "next build",
+    "dev:app": "cross-env STUDYFORGE_DEV_URL=http://127.0.0.1:3210 electron .",
+    "start:app": "electron .",
+    "test": "node --test --test-reporter=spec tests/",
+    "test:chaos": "node --test --test-reporter=spec tests/chaos/",
+    "typecheck": "tsc --noEmit",
+    "smoke": "cross-env STUDYFORGE_SMOKE=1 STUDYFORGE_DATA_DIR=./.smoke-data electron .",
+    "build:installer": "npm run build:web && electron-builder --win nsis",
+    "build:dir": "npm run build:web && electron-builder --win --dir"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "next": "^15.4.6",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^7.0.3",
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3"
+  },
+  "build": {
+    "appId": "local.studyforge.desktop",
+    "productName": "Studyforge",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "out/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Studyforge",
+      "artifactName": "${productName} Setup ${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
