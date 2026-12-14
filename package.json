@@ -41,6 +41,7 @@
     "typescript": "^5.8.3"
   },
   "build": {
+    "publish": null,
     "appId": "local.studyforge.desktop",
     "productName": "Studyforge",
     "directories": {
