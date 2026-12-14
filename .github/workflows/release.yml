@@ -46,7 +46,15 @@ jobs:
         run: npm run build:web
 
       - name: Build Windows installers
-        run: npm run build:all
+        shell: pwsh
+        run: |
+          npm run build:all *> build.log 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "=== BUILD FAILED; tail of build.log ==="
+            Get-Content build.log -Tail 120
+            exit $LASTEXITCODE
+          }
+          Get-Content build.log -Tail 20
 
       - name: Generate SHA-256 checksums
         run: npm run release:checksums
