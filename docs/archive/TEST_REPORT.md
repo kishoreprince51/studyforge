@@ -131,8 +131,8 @@ grep -rniE "billing|checkout|stripe|dodo|paywall" app components electron lib sh
 grep -rnE "sk-[A-Za-z0-9]{10,}|Bearer [A-Za-z0-9._-]{10,}" …
 → none
 
-grep -rniE "courseit|course it" …
-→ components/views/AboutView.tsx:39: "It is not affiliated with CourseIt or any other service."
+grep -rniE "[competitor]|course it" …
+→ components/views/AboutView.tsx:39: "It is not affiliated with [competitor] or any other service."
 ```
 
 The only occurrence of the reference product's name is the required

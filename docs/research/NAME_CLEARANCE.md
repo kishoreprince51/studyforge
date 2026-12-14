@@ -39,7 +39,7 @@ therefore **not distinguishable enough to publish without review**.
 
 ## Candidate process (owner action)
 
-1. Choose three names that do not contain CourseIt, Course It, Triggerfy,
+1. Choose three names that do not contain [competitor], [competitor], Triggerfy,
    Nemotron, Nebius or confusingly similar strings.
 2. Search the four registers in classes 9 and 41, plus web, Microsoft Store,
    GitHub and Product Hunt.
@@ -52,7 +52,7 @@ therefore **not distinguishable enough to publish without review**.
 ## Icon
 
 `build/icon.ico` and `build/icon.png` were generated for this project
-(`scripts/make-icon.mjs`). They are original, not traced from CourseIt. No
+(`scripts/make-icon.mjs`). They are original, not traced from [competitor]. No
 similarity search against existing marks was performed; include the icon in the
 clearance review.
 

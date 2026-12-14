@@ -117,7 +117,7 @@ not use a loopback HTTP page and does not use `<webview>`. The loopback and
 webview variants were **not** built.
 
 Evidence: one iframe, `src` observed in the running renderer (see
-`docs/SPIKE_YOUTUBE_IFRAME.md`). The embed URL returned HTTP 200. Console showed
+`docs/research/SPIKE_YOUTUBE_IFRAME.md`). The embed URL returned HTTP 200. Console showed
 no errors. `getCurrentTime()`, `seekTo()` and playback-rate persistence were
 **not** verified: the iframe is cross-origin, and the preview has no desktop
 bridge. `seekTo` is sent by `postMessage`, but the player's response is not
@@ -156,7 +156,7 @@ played in this environment, so the handler is **not observed working**.
 
 ## D. Transcript resolver
 
-`docs/SPIKE_TRANSCRIPT.md` records the four paths. Path 1 originally used the
+`docs/research/SPIKE_TRANSCRIPT.md` records the four paths. Path 1 originally used the
 two plain timed-text URLs, which now return HTTP 200 with a 0-byte body. It now
 reads the caption tracks from the watch page's own player response
 (`youtubei/v1/player`), picks a track whose URL has no `exp=xpe` flag, and
@@ -266,12 +266,12 @@ product name and installer are therefore not clear.
 No trademark register search (USPTO/EUIPO/IPO/DPMA), no legal opinion, and no
 rename were performed. The icon in `build/` was generated for this project but
 its similarity to any existing mark was not cleared. See
-`docs/NAME_CLEARANCE.md`. Do not publish the installer under this name until the
+`docs/research/NAME_CLEARANCE.md`. Do not publish the installer under this name until the
 owner resolves this.
 
 ## J. YouTube contingency
 
-`docs/CONTINGENCY_YOUTUBE.md` exists. It states detection, fallback order, the
+`docs/troubleshooting/CONTINGENCY_YOUTUBE.md` exists. It states detection, fallback order, the
 prohibited workarounds, escalation and test status. Path 1 outcomes are now
 recorded, but the 80% banner and the chapter-only automatic fallback are not
 implemented. The required mocked 0-byte unit test is partially covered by the

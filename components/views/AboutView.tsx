@@ -36,7 +36,7 @@ export default function AboutView() {
         <h2 className="text-lg font-semibold">Independence</h2>
         <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">
           This is an independent, local-first learning tool inspired by publicly observable product mechanics.
-          It is not affiliated with CourseIt or any other service. YouTube videos play in YouTube's own player;
+          It is not affiliated with any other service. YouTube videos play in YouTube's own player;
           creators retain their views and rights. The app contains no third-party brand assets, marketing copy or
           course catalogue.
         </p>
