@@ -1,7 +1,7 @@
 {
   "name": "studyforge",
   "productName": "Studyforge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Local-first Windows study app: turn YouTube videos and playlists into structured courses with lessons, notes, quizzes, a placement test and a daily plan. No accounts, no payments, no telemetry.",
   "author": "Independent build",
@@ -17,7 +17,10 @@
     "typecheck": "tsc --noEmit",
     "smoke": "cross-env STUDYFORGE_SMOKE=1 STUDYFORGE_DATA_DIR=./.smoke-data electron .",
     "build:installer": "npm run build:web && electron-builder --win nsis",
-    "build:dir": "npm run build:web && electron-builder --win --dir"
+    "build:portable": "npm run build:web && electron-builder --win portable",
+    "build:all": "npm run build:web && electron-builder --win",
+    "build:dir": "npm run build:web && electron-builder --win --dir",
+    "release:checksums": "node scripts/checksums.cjs"
   },
   "dependencies": {
     "fflate": "^0.8.2",
@@ -57,6 +60,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico"
@@ -70,6 +79,9 @@
       "shortcutName": "Studyforge",
       "artifactName": "${productName} Setup ${version}.${ext}",
       "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "${productName} Portable ${version}.${ext}"
     }
   }
 }

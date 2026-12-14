@@ -59,16 +59,50 @@ Studyforge turns long educational videos into structured, chapter-based study ma
 
 ## Download and installation
 
-A published Windows installer is not available yet. Watch [GitHub Releases](https://github.com/kishoreprince51/studyforge/releases) for the first release.
+### A. Download and install for normal Windows users
 
-For now, build the installer yourself:
+Download the latest installer from:
+
+https://github.com/kishoreprince51/studyforge/releases/latest
+
+1. Download `Studyforge Setup 1.0.1-x64.exe`.
+2. Double-click the installer.
+3. Follow the wizard. You may choose the installation directory.
+4. Start Studyforge from the Start Menu or the optional Desktop shortcut.
+
+No Node.js, npm, Python, PowerShell, Git, or developer tools are required.
+
+### B. Portable application option
+
+Download `Studyforge Portable 1.0.1-x64.exe` from the same release page. Run it directly; no installation is required. User data is still stored in your user data directory.
+
+### C. Build from source for developers
+
+Prerequisites: Node.js 20+, npm, Ollama (for AI features).
 
 ```bash
-npm install
+git clone https://github.com/kishoreprince51/studyforge.git
+cd studyforge
+npm ci
 npm run build:installer
 ```
 
-The installer is created under `release/`.
+The installer is created at `release/StudyForge-Setup-{version}-x64.exe`.
+
+### D. Data storage and backup
+
+All data (SQLite database, courses, notes, quizzes, bookmarks, settings, progress) is stored under your user data directory (`app.getPath('userData')/data`). It is never overwritten or deleted during upgrades or uninstallation. Use Settings -> Data & privacy to create or restore backups.
+
+### E. Upgrade and uninstall
+
+- Upgrades: run the new installer over the existing installation. User data is preserved.
+- Uninstall: use Windows Settings -> Apps. User data is kept (`deleteAppDataOnUninstall` is false). Remove it manually if desired.
+
+### F. Troubleshooting
+
+- App does not start: check `logs/app.log` in your user data directory.
+- AI features unavailable: install and start Ollama, then configure the base URL and model in Settings.
+- YouTube captions fail: retry later or import/paste a transcript manually.
 
 ### Configure local AI (Ollama)
 

@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (without leading v), e.g. 1.0.1'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Chaos tests
+        run: npm run test:chaos
+
+      - name: Security audit
+        run: npm audit --audit-level=high || true
+
+      - name: Build web bundle
+        run: npm run build:web
+
+      - name: Build Windows installers
+        run: npm run build:all
+
+      - name: Generate SHA-256 checksums
+        run: npm run release:checksums
+
+      - name: Verify installer artifacts
+        shell: pwsh
+        run: |
+          $setup = "release/Studyforge Setup *.exe"
+          $portable = "release/Studyforge Portable *.exe"
+          if (-not (Test-Path $setup)) { throw "NSIS installer missing" }
+          if (-not (Test-Path $portable)) { throw "Portable installer missing" }
+          foreach ($f in (Get-ChildItem release/*.exe)) {
+            if ($f.Length -eq 0) { throw "Empty installer: $($f.Name)" }
+            Write-Host "$($f.Name) = $($f.Length) bytes"
+          }
+          if (-not (Test-Path release/SHA256SUMS.txt)) { throw "SHA256SUMS.txt missing" }
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' && format('v{0}', inputs.version) || github.ref_name }}
+          name: StudyForge ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' && format('v{0}', inputs.version) || github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            release/Studyforge Setup *.exe
+            release/Studyforge Portable *.exe
+            release/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
